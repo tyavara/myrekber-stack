@@ -16,7 +16,9 @@ class Dashboard extends Component
     public function render()
     {
         // 1. STATS UTAMA
-        $totalUsers = User::where('role', 'user')->count();
+        // PERBAIKAN: Menghitung semua user yang terdaftar di database
+        $totalUsers = User::count(); 
+        
         $activeTrx = Transaction::whereNotIn('status', ['completed', 'cancelled', 'rejected'])->count();
         $pendingWithdrawals = Withdrawal::where('status', 'pending')->count();
         

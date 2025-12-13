@@ -7,12 +7,15 @@ use Illuminate\Support\Facades\Auth;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
 use App\Livewire\Auth\TwoFactorChallenge;
+use App\Livewire\Auth\ForgotPassword;
+use App\Livewire\Auth\ResetPassword; // <--- JANGAN LUPA IMPORT INI
 
 // --- USER ---
 use App\Livewire\User\Dashboard as UserDashboard;
 use App\Livewire\User\TransactionHistory;
 use App\Livewire\User\Wallet;
 use App\Livewire\User\SecuritySettings;
+use App\Livewire\User\Profile; // <--- TAMBAHAN IMPORT
 
 // --- ADMIN ---
 use App\Livewire\Admin\Dashboard as AdminDashboard;
@@ -36,6 +39,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', Login::class)->name('login');
     Route::get('/register', Register::class)->name('register');
     Route::get('/login/challenge', TwoFactorChallenge::class)->name('login.challenge');
+    // TAMBAHKAN ROUTE INI
+    Route::get('/forgot-password', ForgotPassword::class)->name('password.request'); 
+    // TAMBAHKAN ROUTE INI (Wajib bernama password.reset)
+    Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
 });
 
 // 2. AUTHENTICATED (Sudah Login)
@@ -46,7 +53,6 @@ Route::middleware('auth')->group(function () {
         if (Auth::user()->role === 'admin') {
             return redirect()->route('admin.dashboard');
         }
-        // User akan dicek oleh middleware 2fa nanti di route dashboard
         return redirect()->route('user.dashboard');
     });
 
@@ -61,10 +67,13 @@ Route::middleware('auth')->group(function () {
     // GROUP ROUTE USER
     // --------------------------------------------------------
     
-    // A. Route yang BISA diakses TANPA 2FA (Untuk Setup)
+    // A. Route yang BISA diakses TANPA 2FA
     Route::get('/user/security', SecuritySettings::class)->name('user.security');
+    
+    // TAMBAHAN: Route Edit Profil
+    Route::get('/user/profile', Profile::class)->name('profile.show');
 
-    // B. Route yang WAJIB 2FA (Proteksi Penuh)
+    // B. Route yang WAJIB 2FA
     Route::middleware(['2fa.required'])->group(function () {
         
         Route::get('/user/dashboard', UserDashboard::class)->name('user.dashboard');

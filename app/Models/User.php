@@ -21,6 +21,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'avatar', // <--- TAMBAHKAN INI
         'google2fa_secret',
         'google2fa_enabled',
         'security_pin',

@@ -7,9 +7,8 @@
 
         <div class="relative z-10 text-white max-w-lg px-10">
             <div class="mb-8">
-                <div class="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 shadow-xl mb-6">
-                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                </div>
+                <img src="{{ asset('logo.png') }}" alt="Logo" class="w-24 h-auto mb-6 drop-shadow-xl">
+                
                 <h1 class="text-4xl font-bold tracking-tight mb-4">Transaksi Aman,<br>Hati Tenang.</h1>
                 <p class="text-indigo-200 text-lg leading-relaxed">
                     Solusi Rekber terpercaya untuk mengamankan transaksi jual beli digital Anda. Pantau setiap langkah, cairkan dana dengan cepat.
@@ -34,17 +33,15 @@
         <div class="w-full max-w-md space-y-8">
             
             <div class="text-center lg:text-left">
-                <div class="lg:hidden flex justify-center mb-4">
-                    <div class="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-200">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                    </div>
+                <div class="lg:hidden flex justify-center mb-6">
+                    <img src="{{ asset('logo.png') }}" alt="Logo" class="w-16 h-auto shadow-md rounded-xl">
                 </div>
+
                 <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Selamat Datang Kembali</h2>
                 <p class="mt-2 text-sm text-slate-500">Masuk ke akun Anda untuk mulai bertransaksi.</p>
             </div>
 
             <form wire:submit="login" class="mt-8 space-y-6">
-                
                 <div class="space-y-1">
                     <label for="email" class="block text-sm font-medium text-slate-700">Email Address</label>
                     <div class="relative">
@@ -84,9 +81,9 @@
                         </label>
                     </div>
                     <div class="text-sm">
-                        <a href="#" class="font-semibold text-indigo-600 hover:text-indigo-500 hover:underline">
-                            Lupa Password?
-                        </a>
+                        <a href="{{ route('password.request') }}" class="font-semibold text-indigo-600 hover:text-indigo-500 hover:underline">
+    Lupa Password?
+</a>
                     </div>
                 </div>
 

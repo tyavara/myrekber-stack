@@ -110,9 +110,8 @@
                 </div>
 
                 <div class="p-3 bg-white border-t border-gray-100 sticky bottom-0 z-10">
-                    
                     @if ($attachment)
-                        <div class="flex items-center gap-3 p-2 mb-2 bg-indigo-50 border border-indigo-100 rounded-lg shadow-sm animate-fade-in-up">
+                        <div class="flex items-center gap-3 p-2 mb-2 bg-indigo-50 border border-indigo-100 rounded-lg shadow-sm">
                             <div class="flex-shrink-0">
                                 @if (in_array($attachment->guessExtension(), ['jpg', 'jpeg', 'png', 'gif', 'webp']))
                                     <img src="{{ $attachment->temporaryUrl() }}" class="w-10 h-10 object-cover rounded-md border border-indigo-200">
@@ -124,24 +123,16 @@
                             </div>
                             <div class="flex-1 min-w-0">
                                 <p class="text-xs font-bold text-gray-700 truncate">{{ $attachment->getClientOriginalName() }}</p>
-                                <p class="text-[10px] text-gray-400">
-                                    <span wire:loading.remove wire:target="attachment">{{ number_format($attachment->getSize() / 1024, 1) }} KB</span>
-                                    <span wire:loading wire:target="attachment" class="text-indigo-500 font-medium">Mengupload...</span>
-                                </p>
+                                <button type="button" wire:click="$set('attachment', null)" class="text-[10px] text-red-500 hover:underline">Hapus</button>
                             </div>
-                            <button type="button" wire:click="$set('attachment', null)" class="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            </button>
                         </div>
                     @endif
 
                     <form wire:submit.prevent="sendMessage" class="flex items-end gap-2">
-                        <div x-data="{ uploading: false }" x-on:livewire-upload-start="uploading = true" x-on:livewire-upload-finish="uploading = false" class="relative">
-                            <label class="cursor-pointer p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-full transition-colors flex items-center justify-center">
-                                <input type="file" wire:model="attachment" class="hidden">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
-                            </label>
-                        </div>
+                        <label class="cursor-pointer p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-full transition-colors flex items-center justify-center">
+                            <input type="file" wire:model="attachment" class="hidden">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
+                        </label>
                         <div class="flex-1 relative">
                             <input wire:model="newMessage" type="text" placeholder="Ketik pesan..." 
                                 class="w-full py-3 px-5 bg-gray-50 border-0 text-gray-800 rounded-full text-sm focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all placeholder-gray-400">
@@ -166,7 +157,7 @@
                             <span class="font-medium">Rp {{ number_format($transaction->amount, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600">
-                            <span>Fee (5%):</span>
+                            <span>Fee:</span>
                             <span class="font-medium text-red-500">Rp {{ number_format($transaction->admin_fee, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between pt-3 border-t border-gray-100">
@@ -180,7 +171,9 @@
                 @if($transaction->status == 'pending')
                     @if(auth()->id() == $transaction->buyer_id)
                         
-                        <div class="bg-white p-6 rounded-2xl shadow-md border border-amber-200 relative overflow-hidden" x-data="{ method: 'bank' }">
+                        <div class="bg-white p-6 rounded-2xl shadow-md border border-amber-200 relative overflow-hidden" 
+                             x-data="{ activeMethod: 0 }">
+                            
                             <div class="absolute top-0 left-0 w-full h-1 bg-amber-400"></div>
                             
                             <h3 class="font-bold text-amber-700 mb-4 text-sm flex items-center gap-2">
@@ -188,51 +181,64 @@
                                   <path d="M4.5 3.75a3 3 0 00-3 3v.75h21v-.75a3 3 0 00-3-3h-15z" />
                                   <path fill-rule="evenodd" d="M22.5 9.75h-21v7.5a3 3 0 003 3h15a3 3 0 003-3v-7.5zm-18 3.75a.75.75 0 01.75-.75h6a.75.75 0 010 1.5h-6a.75.75 0 01-.75-.75zm.75 2.25a.75.75 0 000 1.5h3a.75.75 0 000-1.5h-3z" clip-rule="evenodd" />
                                 </svg>
-                                Metode Pembayaran
+                                Pilih Metode Bayar
                             </h3>
 
-                            <div class="flex bg-gray-100 p-1 rounded-lg mb-4">
-                                <button @click="method = 'bank'" 
-                                    :class="method === 'bank' ? 'bg-white text-gray-800 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-gray-700'"
-                                    class="flex-1 py-1.5 text-xs font-bold rounded-md transition-all flex items-center justify-center gap-1.5">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-amber-600">
-                                      <path fill-rule="evenodd" d="M7.5 6v.75H5.513c-.96 0-1.764.724-1.865 1.679l-1.263 12A1.875 1.875 0 004.25 22.5h15.5a1.875 1.875 0 001.865-2.071l-1.263-12a1.875 1.875 0 00-1.865-1.679H16.5V6a4.5 4.5 0 10-9 0zM12 3a3 3 0 00-3 3v.75h6V6a3 3 0 00-3-3zm-3 8.25a3 3 0 106 0v-.75a.75.75 0 011.5 0v.75a4.5 4.5 0 11-9 0v-.75a.75.75 0 011.5 0v.75z" clip-rule="evenodd" />
-                                    </svg>
-                                    Bank Transfer
-                                </button>
-                                <button @click="method = 'qris'" 
-                                    :class="method === 'qris' ? 'bg-white text-gray-800 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-gray-700'"
-                                    class="flex-1 py-1.5 text-xs font-bold rounded-md transition-all flex items-center justify-center gap-1.5">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-amber-600">
-                                      <path d="M3 3h6v6H3V3zm2 2v2h2V5H5zm8-2h6v6h-6V3zm2 2v2h2V5h-2zM3 13h6v6H3v-6zm2 2v2h2v-2H5zm13-2h3v2h-3v-2zm-3 2h3v2h-3v-2zm3 3h3v3h-3v-3zm-6 3h3v3h-3v-3zm3-3h3v3h-3v-3zm-3-3h3v3h-3v-3z" />
-                                    </svg>
-                                    QRIS
-                                </button>
-                            </div>
-
-                            <div x-show="method === 'bank'" class="space-y-3 mb-4 transition-all">
-                                <div class="p-3 bg-gray-50 border border-gray-100 rounded-xl space-y-1">
-                                    <p class="text-[10px] text-gray-400 uppercase tracking-wider font-bold">Bank BCA</p>
-                                    <p class="text-lg font-mono font-bold text-gray-800 tracking-wide select-all">123 456 7890</p>
-                                    <p class="text-xs text-gray-500">a.n. PT Escrow Aman</p>
+                            @if(count($paymentMethods) > 0)
+                                <div class="flex flex-wrap gap-2 bg-gray-100 p-1.5 rounded-lg mb-4">
+                                    @foreach($paymentMethods as $index => $method)
+                                        <button @click="activeMethod = {{ $index }}" 
+                                            :class="activeMethod === {{ $index }} ? 'bg-white text-gray-800 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-gray-700'"
+                                            class="flex-1 min-w-[80px] py-1.5 px-2 text-xs font-bold rounded-md transition-all flex items-center justify-center gap-1.5">
+                                            @if($method['type'] === 'qris')
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-amber-600"><path d="M3 3h6v6H3V3zm2 2v2h2V5H5zm8-2h6v6h-6V3zm2 2v2h2V5h-2zM3 13h6v6H3v-6zm2 2v2h2v-2H5zm13-2h3v2h-3v-2zm-3 2h3v2h-3v-2zm3 3h3v3h-3v-3zm-6 3h3v3h-3v-3zm3-3h3v3h-3v-3zm-3-3h3v3h-3v-3z" /></svg>
+                                            @else
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-amber-600"><path fill-rule="evenodd" d="M7.5 6v.75H5.513c-.96 0-1.764.724-1.865 1.679l-1.263 12A1.875 1.875 0 004.25 22.5h15.5a1.875 1.875 0 001.865-2.071l-1.263-12a1.875 1.875 0 00-1.865-1.679H16.5V6a4.5 4.5 0 10-9 0zM12 3a3 3 0 00-3 3v.75h6V6a3 3 0 00-3-3zm-3 8.25a3 3 0 106 0v-.75a.75.75 0 011.5 0v.75a4.5 4.5 0 11-9 0v-.75a.75.75 0 011.5 0v.75z" clip-rule="evenodd" /></svg>
+                                            @endif
+                                            {{ $method['bank_name'] }}
+                                        </button>
+                                    @endforeach
                                 </div>
-                            </div>
 
-                            <div x-show="method === 'qris'" class="space-y-3 mb-4 transition-all" style="display: none;">
-                                <div class="p-4 bg-gray-50 border border-gray-100 rounded-xl flex flex-col items-center justify-center">
-                                    <div class="w-32 h-32 bg-gray-200 rounded-lg flex items-center justify-center text-gray-400 text-xs font-medium">
-                                        [QR CODE PLACEHOLDER]
+                                @foreach($paymentMethods as $index => $method)
+                                    <div x-show="activeMethod === {{ $index }}" class="space-y-3 mb-4 transition-all animate-fade-in-down" style="display: none;">
+                                        
+                                        @if($method['type'] === 'bank')
+                                            <div class="p-4 bg-gray-50 border border-gray-100 rounded-xl space-y-1">
+                                                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-bold">Transfer ke {{ $method['bank_name'] }}</p>
+                                                <div class="flex items-center justify-between">
+                                                    <p class="text-xl font-mono font-bold text-gray-800 tracking-wide select-all">{{ $method['account_number'] }}</p>
+                                                    <button onclick="navigator.clipboard.writeText('{{ $method['account_number'] }}')" class="text-xs text-indigo-500 font-semibold hover:underline">Salin</button>
+                                                </div>
+                                                <p class="text-xs text-gray-500">a.n. {{ $method['account_name'] }}</p>
+                                            </div>
+                                        @elseif($method['type'] === 'qris')
+                                            <div class="p-4 bg-gray-50 border border-gray-100 rounded-xl flex flex-col items-center justify-center">
+                                                <div class="w-48 h-48 bg-white p-2 rounded-lg shadow-sm border border-gray-200">
+                                                    @if(isset($method['qris_path']) && $method['qris_path'])
+                                                        <img src="{{ Storage::url($method['qris_path']) }}" alt="QRIS" class="w-full h-full object-contain rounded-md">
+                                                    @else
+                                                        <div class="w-full h-full flex items-center justify-center text-gray-300 text-xs">QRIS Image Not Found</div>
+                                                    @endif
+                                                </div>
+                                                <p class="text-xs font-bold text-gray-700 mt-3">Scan QRIS {{ $method['bank_name'] }}</p>
+                                                <p class="text-[10px] text-gray-500">Gunakan GoPay, OVO, Dana, ShopeePay dll</p>
+                                            </div>
+                                        @endif
+
+                                        <div class="bg-amber-50 border border-amber-100 rounded-lg p-3 flex gap-2 items-start">
+                                            <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                            <p class="text-xs text-amber-800 font-medium leading-relaxed">
+                                                Mohon transfer tepat <strong>Rp {{ number_format($transaction->total_amount, 0, ',', '.') }}</strong> (termasuk kode unik jika ada). Upload bukti transfer di chat sebelum konfirmasi.
+                                            </p>
+                                        </div>
                                     </div>
-                                    <p class="text-[10px] text-gray-500 mt-2">Scan menggunakan E-Wallet Anda</p>
+                                @endforeach
+                            @else
+                                <div class="p-4 text-center text-gray-500 text-xs bg-gray-50 rounded-xl">
+                                    Belum ada metode pembayaran yang tersedia. Hubungi Admin.
                                 </div>
-                            </div>
-
-                            <div class="bg-amber-50 border border-amber-100 rounded-lg p-3 mb-4 flex gap-2 items-start">
-                                <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                                <p class="text-xs text-amber-800 font-medium leading-relaxed">
-                                    Silakan transfer sesuai total tagihan, lalu <span class="font-bold underline">upload bukti transfer di kolom chat</span> sebelah kiri kemudian klik <span class="font-bold underline">konfirmasi pembayaran</span>.
-                                </p>
-                            </div>
+                            @endif
 
                             <button wire:click="markAsPaid" 
                                 wire:confirm="Pastikan bukti transfer sudah dikirim di chat sebelum konfirmasi. Lanjut?"
@@ -273,6 +279,9 @@
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                                     Kirim Data Produk
                                 </h3>
+                                
+                                <p class="text-[10px] text-red-500 font-medium mb-2">Hanya Penjual dan Pembeli yang bisa melihat kotak ini</p>
+                                
                                 <textarea wire:model="product_data_input" rows="4" 
                                     class="w-full text-xs rounded-lg border-gray-600 bg-gray-700 text-white placeholder-gray-500 p-3 mb-3 focus:ring-emerald-500 focus:border-emerald-500" placeholder="Akun/Password/Link..."></textarea>
                                 <button wire:click="sellerSendData" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-lg text-sm font-bold transition-colors">Kirim Data</button>

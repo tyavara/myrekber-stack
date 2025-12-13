@@ -5,12 +5,12 @@ namespace App\Livewire\Transaction;
 use Livewire\Component;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\Setting; // Tambahkan Model Setting
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Contracts\Encryption\DecryptException; 
 
 #[Layout('components.layouts.app')]
 #[Title('Ruang Transaksi')]
@@ -19,14 +19,13 @@ class Show extends Component
     use WithFileUploads;
 
     public $transaction;
-    
     public $newMessage;
     public $attachment;
-    
-    // Digunakan untuk input form Seller
     public $product_data_input; 
-    
     public $isEditingData = false;
+
+    // Properti untuk menampung metode pembayaran aktif
+    public $paymentMethods = [];
 
     public function mount($code)
     {
@@ -36,28 +35,33 @@ class Show extends Component
 
         $userId = Auth::id();
         
-        // Cek Hak Akses
         if ($userId !== $this->transaction->buyer_id && 
             $userId !== $this->transaction->seller_id && 
             Auth::user()->role !== 'admin') {
             abort(403, 'Anda tidak memiliki akses ke transaksi ini.');
         }
 
-        // Inisialisasi product_data_input hanya jika user adalah SELLER
         if (Auth::id() === $this->transaction->seller_id) {
-            // Data sudah didekripsi otomatis oleh Model Casts
             $this->product_data_input = $this->transaction->product_data;
         } else {
             $this->product_data_input = null; 
         }
+
+        // --- AMBIL METODE PEMBAYARAN DARI SETTINGS ---
+        $rawMethods = Setting::where('key', 'payment_methods')->value('value');
+        $allMethods = $rawMethods ? json_decode($rawMethods, true) : [];
+        
+        // Filter hanya yang statusnya aktif (is_active = true)
+        $this->paymentMethods = array_values(array_filter($allMethods, function($m) {
+            return isset($m['is_active']) && $m['is_active'] == true;
+        }));
     }
 
-    // --- FUNGSI CHAT & SYSTEM MESSAGE ---
+    // ... (Sisa kode chat & sistem message tidak berubah, biarkan seperti sebelumnya) ...
+    
     protected function systemMessage($text)
     {
-        // Mendapatkan ID Admin untuk pesan sistem (agar user_id tidak NULL)
         $adminUser = User::where('role', 'admin')->first();
-        // Menggunakan ID 1 sebagai fallback jika tidak ada admin (untuk menghindari DecryptException pada data lama)
         $adminId = $adminUser ? $adminUser->id : 1; 
         
         $this->transaction->messages()->create([
@@ -66,19 +70,17 @@ class Show extends Component
             'is_system' => true,
         ]);
         $this->dispatch('scroll-bottom');
-        $this->dispatch('message-sent'); // Tambahan event untuk trigger refresh view
+        $this->dispatch('message-sent');
     }
 
     public function sendMessage()
     {
         $this->validate([
             'newMessage' => 'nullable|string|max:1000',
-            'attachment' => 'nullable|file|max:2048', // Max 2MB
+            'attachment' => 'nullable|file|max:2048',
         ]);
 
-        if (!$this->newMessage && !$this->attachment) {
-            return;
-        }
+        if (!$this->newMessage && !$this->attachment) return;
 
         $filePath = null;
         if ($this->attachment) {
@@ -96,18 +98,12 @@ class Show extends Component
         $this->dispatch('scroll-bottom');
     }
 
-    // ----------------------------------------------------------------
-    // FLOW STATUS TRANSAKSI & AKSI
-    // ----------------------------------------------------------------
-
     public function markAsPaid()
     {
         if (Auth::id() !== $this->transaction->buyer_id) abort(403);
         $this->transaction->update(['status' => 'verification', 'updated_at' => now()]);
-        
-        // Pesan Sistem Otomatis
+        $this->transaction->refresh();
         $this->systemMessage("Pembeli telah mengkonfirmasi pembayaran. Status diubah menjadi Verifikasi Admin. Admin, mohon segera cek mutasi.");
-        
         session()->flash('success', 'Konfirmasi terkirim. Menunggu verifikasi Admin.');
     }
 
@@ -115,10 +111,8 @@ class Show extends Component
     {
         if (Auth::user()->role !== 'admin') abort(403);
         $this->transaction->update(['status' => 'paid']);
-        
-        // Pesan Sistem Otomatis
+        $this->transaction->refresh();
         $this->systemMessage("Pembayaran DITERIMA! Status diubah menjadi PAID. Dana telah diamankan. Penjual, Anda dapat melanjutkan ke proses pengiriman data produk.");
-        
         session()->flash('success', 'Pembayaran divalidasi. Transaksi dilanjutkan.');
     }
 
@@ -132,10 +126,8 @@ class Show extends Component
             'product_data' => $this->product_data_input, 
             'sent_at' => now(),
         ]);
-
-        // Pesan Sistem Otomatis
+        $this->transaction->refresh();
         $this->systemMessage("Data produk telah dikirim Penjual dan diamankan di Kotak Rahasia (Secure Box). Pembeli, silakan cek data dan konfirmasi penerimaan.");
-        
         $this->isEditingData = false;
     }
     
@@ -160,10 +152,8 @@ class Show extends Component
             'product_data' => $this->product_data_input,
             'updated_at' => now(),
         ]);
-
-        // Pesan Sistem Otomatis
+        $this->transaction->refresh();
         $this->systemMessage("Penjual melakukan koreksi/update pada data produk di Secure Box.");
-        
         $this->isEditingData = false;
         session()->flash('success', 'Data produk berhasil diperbarui.');
     }
@@ -172,12 +162,12 @@ class Show extends Component
     {
         if (Auth::id() !== $this->transaction->buyer_id) abort(403);
         $this->transaction->update(['status' => 'completed']);
+        
         $seller = $this->transaction->seller;
         $seller->increment('balance', $this->transaction->amount);
         
-        // Pesan Sistem Otomatis
+        $this->transaction->refresh();
         $this->systemMessage("Transaksi Selesai! Pembeli mengkonfirmasi penerimaan. Dana Rp " . number_format($this->transaction->amount) . " telah diteruskan ke Dompet Penjual.");
-        
         session()->flash('success', 'Transaksi berhasil diselesaikan.');
     }
     
@@ -188,11 +178,8 @@ class Show extends Component
              session()->flash('error', 'Komplain hanya bisa diajukan saat produk sudah dikirim oleh penjual.');
              return;
         }
-        
-        // Pesan Sistem Otomatis
         $this->systemMessage("🚨 KOMPLAIN DIAJUKAN oleh Pembeli! Produk tidak sesuai/bermasalah. Admin, mohon segera mediasi di kolom chat.");
         
-        // Pesan Buyer di chat
         $this->transaction->messages()->create([
             'user_id' => Auth::id(),
             'message' => 'Saya mengajukan komplain karena data produk tidak sesuai. Mohon bantuan Admin!',

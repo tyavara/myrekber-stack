@@ -102,7 +102,8 @@
                     @if ((int)$amount > 0)
                         @php
                             $cleanAmount = (int)$amount;
-                            $fee = floor($cleanAmount * 0.05); 
+                            // Panggil fungsi helper dari Livewire Component
+                            $fee = $this->calculateAdminFee($cleanAmount); 
                             $total = $cleanAmount + $fee;
                         @endphp
                         
@@ -114,7 +115,12 @@
                             <div class="flex justify-between items-center text-gray-600 text-sm">
                                 <div class="flex items-center gap-1">
                                     <span>Biaya Layanan</span>
-                                    <span class="text-xs bg-gray-100 px-1.5 py-0.5 rounded text-gray-500">5%</span>
+                                    
+                                    @if($feeSettings['type'] == 'percentage')
+                                        <span class="text-xs bg-gray-100 px-1.5 py-0.5 rounded text-gray-500">{{ $feeSettings['value'] }}%</span>
+                                    @elseif($feeSettings['type'] == 'scaling')
+                                        <span class="text-xs bg-gray-100 px-1.5 py-0.5 rounded text-gray-500" title="Fee bertingkat">Kelipatan</span>
+                                    @endif
                                 </div>
                                 <span class="font-semibold text-gray-900">Rp {{ number_format($fee, 0, ',', '.') }}</span>
                             </div>

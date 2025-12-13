@@ -8,9 +8,16 @@ use Illuminate\Support\Facades\Hash;
 
 class SecuritySettings extends Component
 {
+    // --- PASSWORD VARS ---
+    public $current_password;
+    public $new_password;
+    public $new_password_confirmation;
+
+    // --- PIN VARS ---
     public $pin;
     public $pin_confirmation;
     
+    // --- 2FA VARS ---
     public $qrCodeUrl;
     public $secretKey;
     public $otp_code;
@@ -23,7 +30,23 @@ class SecuritySettings extends Component
         $this->secretKey = $user->google2fa_secret ?? null;
     }
 
-    // --- GENERATOR MANUAL (Tanpa Library) ---
+    // --- FITUR GANTI PASSWORD ---
+    public function updatePassword()
+    {
+        $this->validate([
+            'current_password' => 'required|current_password',
+            'new_password' => 'required|min:8|confirmed',
+        ]);
+
+        Auth::user()->update([
+            'password' => Hash::make($this->new_password),
+        ]);
+
+        $this->reset(['current_password', 'new_password', 'new_password_confirmation']);
+        session()->flash('success_password', 'Password berhasil diubah.');
+    }
+
+    // --- GENERATOR MANUAL ---
     private function generateBase32Secret($length = 16)
     {
         $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -43,39 +66,23 @@ class SecuritySettings extends Component
         $this->reset(['pin', 'pin_confirmation']);
     }
 
-    // --- LOGIC GOOGLE 2FA (FIX GAMBAR MUNCUL) ---
+    // --- LOGIC GOOGLE 2FA ---
     public function showQrCode()
     {
         $this->errorMessage = null;
-
         try {
             $user = Auth::user();
-            
-            // 1. Buat Secret Key jika belum ada
             if (!$this->secretKey) {
                 $this->secretKey = $this->generateBase32Secret(16);
             }
-
-            // 2. Susun Link OTP (Standard Protocol)
             $appName = 'MyRekber';
             $email = $user->email;
-            
             $label = rawurlencode($appName . ':' . $email);
             $issuer = rawurlencode($appName);
-            
-            // Link yang akan dibaca oleh HP
             $otpAuthUrl = "otpauth://totp/{$label}?secret={$this->secretKey}&issuer={$issuer}";
-            
-            // 3. GENERATE GAMBAR PAKE API QRSERVER (Lebih Stabil dari Google)
-            // Ukuran 200x200 pixel
             $apiUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' . urlencode($otpAuthUrl);
-            
-            // Masukkan sebagai tag HTML Image
             $this->qrCodeUrl = '<img src="' . $apiUrl . '" alt="Scan QR Code" class="w-full h-full object-contain">';
-            
-            // 4. Tampilkan
             $this->showQr = true;
-
         } catch (\Exception $e) {
             $this->errorMessage = "Gagal memuat QR: " . $e->getMessage();
         }
@@ -84,19 +91,13 @@ class SecuritySettings extends Component
     public function enable2FA()
     {
         $this->validate(['otp_code' => 'required|digits:6']);
-
-        // Cek Library Verification
         if (!class_exists(\PragmaRX\Google2FA\Google2FA::class)) {
-            $this->addError('otp_code', 'Library Google2FA tidak ditemukan. Jalankan "composer require pragmarx/google2fa"');
+            $this->addError('otp_code', 'Library Google2FA tidak ditemukan.');
             return;
         }
-
         try {
             $google2fa = new \PragmaRX\Google2FA\Google2FA();
-            
-            // Verifikasi Kode
             $valid = $google2fa->verifyKey($this->secretKey, $this->otp_code, 1);
-
             if ($valid) {
                 Auth::user()->update([
                     'google2fa_secret' => $this->secretKey,
@@ -105,7 +106,7 @@ class SecuritySettings extends Component
                 $this->showQr = false;
                 session()->flash('success_2fa', '2FA Berhasil Diaktifkan!');
             } else {
-                $this->addError('otp_code', 'Kode salah. Cek jam HP Anda.');
+                $this->addError('otp_code', 'Kode salah.');
             }
         } catch (\Exception $e) {
             $this->addError('otp_code', 'Error Verifikasi: ' . $e->getMessage());
