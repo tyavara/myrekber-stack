@@ -1,98 +1,91 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    
-    <title>MyRekber - Transaksi Aman & Terpercaya</title>
+    <title>{{ config('app.name', 'MyRekber') }} - Transaksi Aman</title>
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @else
-        <script src="https://cdn.tailwindcss.com"></script>
-        <script>
-            tailwind.config = {
-                theme: {
-                    extend: {
-                        fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
-                        colors: {
-                            primary: {
-                                50: '#f5f3ff', 100: '#ede9fe', 500: '#8b5cf6',
-                                600: '#7c3aed', 700: '#6d28d9', 900: '#4c1d95',
-                            }
-                        }
-                    }
-                }
-            }
-        </script>
-    @endif
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
-        .gradient-text {
-            background: linear-gradient(to right, #7c3aed, #db2777);
+        
+        /* Smooth Gradient Text */
+        .text-gradient {
+            background: linear-gradient(to right, #2563eb, #7c3aed);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
+        
+        /* Soft Shadow Custom */
+        .shadow-soft {
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05);
+        }
     </style>
 </head>
-<body class="antialiased bg-white text-gray-900 selection:bg-primary-500 selection:text-white">
+<body class="antialiased bg-white text-slate-600">
 
-    <nav x-data="{ open: false }" class="fixed w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
+    <nav x-data="{ open: false }" class="fixed w-full z-50 top-0 bg-white/80 backdrop-blur-lg border-b border-slate-100 transition-all duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-20 items-center">
-                <div class="flex-shrink-0 flex items-center gap-3">
-                    <img class="h-10 w-auto" src="{{ asset('logo.png') }}" alt="MyRekber Logo" onerror="this.style.display='none'">
-                    <span class="font-bold text-2xl tracking-tight text-gray-900">MyRekber</span>
+                
+                <div class="flex items-center gap-2 cursor-pointer">
+                    <div class="bg-blue-600 text-white p-1.5 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                            <path fill-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.339-.257-2.64-.722-3.848a.75.75 0 00-.722-.515 11.209 11.209 0 01-7.877-3.08zM12 13.25a.75.75 0 00.75-.75V6.375a.75.75 0 00-1.5 0V12.5c0 .414.336.75.75.75zm0 3.5a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold text-slate-900 tracking-tight">MyRekber</span>
                 </div>
 
-                <div class="hidden md:flex items-center space-x-8">
-                    <a href="#features" class="text-sm font-medium text-gray-600 hover:text-primary-600 transition">Keunggulan</a>
-                    <a href="{{ route('cara-kerja') }}" class="text-sm font-medium text-gray-600 hover:text-primary-600 transition">Cara Kerja</a>
-                    
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="#keunggulan" class="text-sm font-semibold text-slate-600 hover:text-blue-600 transition">Keunggulan</a>
+                    <a href="#cara-kerja" class="text-sm font-semibold text-slate-600 hover:text-blue-600 transition">Cara Kerja</a>
+                </div>
+
+                <div class="hidden md:flex items-center gap-4">
                     @if (Route::has('login'))
-                        <div class="flex items-center gap-4">
-                            @auth
-                                <a href="{{ route('dashboard') }}" class="px-5 py-2.5 text-sm font-semibold text-white bg-primary-600 rounded-full hover:bg-primary-700 transition shadow-lg shadow-primary-600/30">
-                                    Dashboard &rarr;
+                        @auth
+                            <a href="{{ url('/dashboard') }}" class="text-sm font-semibold text-slate-900 hover:text-blue-600">Dashboard</a>
+                        @else
+                            <a href="{{ route('login') }}" class="text-sm font-bold text-slate-600 hover:text-slate-900 transition">Masuk</a>
+                            @if (Route::has('register'))
+                                <a href="{{ route('register') }}" class="bg-slate-900 text-white px-5 py-2.5 rounded-full text-sm font-bold hover:bg-slate-800 transition shadow-lg shadow-slate-900/20">
+                                    Daftar Sekarang
                                 </a>
-                            @else
-                                <a href="{{ route('login') }}" class="text-sm font-semibold text-gray-900 hover:text-primary-600">Masuk</a>
-                                @if (Route::has('register'))
-                                    <a href="{{ route('register') }}" class="px-5 py-2.5 text-sm font-semibold text-white bg-gray-900 rounded-full hover:bg-primary-600 transition-all shadow-lg shadow-gray-900/20 hover:shadow-primary-600/30">
-                                        Daftar Sekarang
-                                    </a>
-                                @endif
-                            @endauth
-                        </div>
+                            @endif
+                        @endauth
                     @endif
                 </div>
 
-                <div class="flex items-center md:hidden">
-                    <button @click="open = !open" class="text-gray-500 hover:text-gray-700 focus:outline-none">
-                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                <div class="md:hidden flex items-center">
+                    <button @click="open = !open" class="text-slate-500 hover:text-slate-900 focus:outline-none">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path x-show="!open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                            <path x-show="open" x-cloak stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
                     </button>
                 </div>
             </div>
         </div>
 
-        <div x-show="open" @click.away="open = false" class="md:hidden bg-white border-t border-gray-100 p-4 space-y-4 shadow-lg">
-            <a href="#features" class="block text-base font-medium text-gray-600">Keunggulan</a>
-            <a href="{{ route('cara-kerja') }}" class="block text-base font-medium text-gray-600">Cara Kerja</a>
-            
-            <div class="border-t border-gray-100 pt-4 mt-2 space-y-3">
+        <div x-show="open" x-collapse class="md:hidden bg-white border-t border-slate-100 shadow-xl">
+            <div class="flex flex-col p-4 space-y-3">
+                <a href="#keunggulan" class="text-base font-medium text-slate-600 hover:text-blue-600 py-2">Keunggulan</a>
+                <a href="#cara-kerja" class="text-base font-medium text-slate-600 hover:text-blue-600 py-2">Cara Kerja</a>
+                <div class="h-px bg-slate-100 my-2"></div>
                 @if (Route::has('login'))
                     @auth
-                        <a href="{{ route('dashboard') }}" class="block w-full text-center px-4 py-2 bg-primary-600 text-white rounded-lg font-semibold">Dashboard</a>
+                        <a href="{{ url('/dashboard') }}" class="text-base font-bold text-slate-900 py-2">Dashboard</a>
                     @else
-                        <a href="{{ route('login') }}" class="block w-full text-center px-4 py-2 text-gray-600 font-semibold border border-gray-200 rounded-lg">Masuk</a>
+                        <a href="{{ route('login') }}" class="text-base font-medium text-slate-600 py-2">Masuk Akun</a>
                         @if (Route::has('register'))
-                            <a href="{{ route('register') }}" class="block w-full text-center px-4 py-2 bg-gray-900 text-white rounded-lg font-semibold">Daftar</a>
+                            <a href="{{ route('register') }}" class="bg-blue-600 text-white text-center py-3 rounded-xl font-bold mt-2 shadow-lg shadow-blue-600/20">Buat Akun Baru</a>
                         @endif
                     @endauth
                 @endif
@@ -100,107 +93,137 @@
         </div>
     </nav>
 
-    <section class="relative pt-32 pb-20 lg:pt-40 lg:pb-28 overflow-hidden">
-        <div class="absolute top-0 right-0 -z-10 opacity-30 translate-x-1/3 -translate-y-1/4">
-            <div class="w-[800px] h-[800px] bg-purple-200 rounded-full blur-3xl mix-blend-multiply filter"></div>
-        </div>
-        <div class="absolute bottom-0 left-0 -z-10 opacity-30 -translate-x-1/3 translate-y-1/4">
-            <div class="w-[600px] h-[600px] bg-blue-200 rounded-full blur-3xl mix-blend-multiply filter"></div>
+    <section class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full z-0 pointer-events-none">
+            <div class="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl mix-blend-multiply animate-pulse"></div>
+            <div class="absolute top-20 right-10 w-72 h-72 bg-purple-400/20 rounded-full blur-3xl mix-blend-multiply animate-pulse" style="animation-delay: 1s;"></div>
         </div>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 border border-primary-100 text-primary-600 text-sm font-medium mb-8">
-                <span class="relative flex h-2 w-2">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2 w-2 bg-primary-500"></span>
-                </span>
-                Sistem Rekber #1 Paling Aman
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-xs font-bold uppercase tracking-wider mb-8">
+                <span class="w-2 h-2 rounded-full bg-blue-600"></span> Live Transaction Safe
             </div>
             
-            <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight text-gray-900 mb-6">
-                Transaksi Aman, <br>
-                <span class="gradient-text">Hati Tenang.</span>
+            <h1 class="text-5xl md:text-7xl font-extrabold text-slate-900 tracking-tight leading-tight mb-6">
+                Transaksi Online, <br class="hidden md:block" />
+                <span class="text-gradient">Tanpa Rasa Cemas.</span>
             </h1>
             
-            <p class="mt-4 text-xl text-gray-500 max-w-2xl mx-auto mb-10">
-                Lindungi transaksi jual beli online Anda dari penipuan bersama <b>MyRekber</b>. Dana ditahan di rekening bersama sampai barang diterima dengan baik.
+            <p class="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mb-10 leading-relaxed">
+                Kami adalah pihak ketiga netral yang menahan dana Anda hingga barang diterima. Mencegah penipuan jual beli online sejak hari pertama.
             </p>
 
-            <div class="flex flex-col sm:flex-row justify-center gap-4">
-                @if (Route::has('register'))
-                    <a href="{{ route('register') }}" class="px-8 py-4 text-base font-bold text-white bg-gray-900 rounded-full hover:bg-primary-600 hover:shadow-xl hover:shadow-primary-600/20 transition-all duration-300 transform hover:-translate-y-1">
-                        Mulai Transaksi Aman
-                    </a>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                 @if (Route::has('register'))
+                <a href="{{ route('register') }}" class="w-full sm:w-auto px-8 py-4 bg-blue-600 text-white rounded-full font-bold text-lg hover:bg-blue-700 transition shadow-lg shadow-blue-600/30 transform hover:-translate-y-1">
+                    Mulai Transaksi Aman
+                </a>
                 @endif
-                <a href="{{ route('cara-kerja') }}" class="px-8 py-4 text-base font-bold text-gray-700 bg-white border border-gray-200 rounded-full hover:bg-gray-50 hover:border-gray-300 transition-all">
-                    Pelajari Cara Kerja
+                <a href="#cara-kerja" class="w-full sm:w-auto px-8 py-4 bg-white text-slate-700 border border-slate-200 rounded-full font-bold text-lg hover:bg-slate-50 transition">
+                    Lihat Cara Kerja
                 </a>
             </div>
 
-            <div class="mt-16 grid grid-cols-2 gap-8 md:grid-cols-4 border-t border-gray-100 pt-10">
-                <div>
-                    <div class="text-3xl font-bold text-gray-900">10k+</div>
-                    <div class="text-sm text-gray-500 mt-1">Transaksi Sukses</div>
+            <div class="mt-16 pt-8 border-t border-slate-100 flex flex-wrap justify-center gap-8 md:gap-16 opacity-70 grayscale hover:grayscale-0 transition duration-500">
+                <div class="flex items-center gap-2">
+                    <svg class="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    <span class="font-semibold text-slate-500">Dana Terjamin 100%</span>
                 </div>
-                <div>
-                    <div class="text-3xl font-bold text-gray-900">Rp 5M+</div>
-                    <div class="text-sm text-gray-500 mt-1">Total Dana Diamankan</div>
+                <div class="flex items-center gap-2">
+                    <svg class="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    <span class="font-semibold text-slate-500">Pencairan Cepat</span>
                 </div>
-                <div>
-                    <div class="text-3xl font-bold text-gray-900">24/7</div>
-                    <div class="text-sm text-gray-500 mt-1">Support Siaga</div>
-                </div>
-                <div>
-                    <div class="text-3xl font-bold text-gray-900">0%</div>
-                    <div class="text-sm text-gray-500 mt-1">Kasus Penipuan</div>
+                <div class="flex items-center gap-2">
+                    <svg class="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    <span class="font-semibold text-slate-500">Ribuan Pengguna</span>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="features" class="py-20 bg-gray-50">
+    <section id="keunggulan" class="py-24 bg-slate-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-16">
-                <h2 class="text-3xl font-bold text-gray-900 sm:text-4xl">Kenapa Menggunakan MyRekber?</h2>
-                <p class="mt-4 text-gray-500 text-lg">Kami menjembatani kepercayaan antara penjual dan pembeli dengan sistem yang transparan.</p>
+            <div class="mb-16 md:text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Mengapa Harus Rekber?</h2>
+                <p class="text-slate-500 text-lg">Keamanan adalah prioritas. Kami membangun sistem yang melindungi kedua belah pihak secara adil.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
-                <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-md transition border border-gray-100">
-                    <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 mb-6">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-8 rounded-3xl shadow-soft hover:shadow-lg transition duration-300 border border-slate-100">
+                    <div class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-6">
+                        <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                     </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">Keamanan Terjamin</h3>
-                    <p class="text-gray-500 leading-relaxed">Dana Anda aman di rekening bersama kami sampai barang diterima sesuai kesepakatan.</p>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">Escrow Account</h3>
+                    <p class="text-slate-500 leading-relaxed">Dana pembeli tersimpan aman di rekening bersama. Penjual kirim barang tanpa ragu, pembeli bayar tanpa takut hilang.</p>
                 </div>
-                <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-md transition border border-gray-100">
-                    <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 mb-6">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+
+                <div class="bg-white p-8 rounded-3xl shadow-soft hover:shadow-lg transition duration-300 border border-slate-100">
+                    <div class="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center text-purple-600 mb-6">
+                        <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                     </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">Proses Cepat</h3>
-                    <p class="text-gray-500 leading-relaxed">Pencairan dana ke penjual diproses instan segera setelah pembeli mengkonfirmasi penerimaan.</p>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">Real-time Notification</h3>
+                    <p class="text-slate-500 leading-relaxed">Setiap langkah transaksi diperbarui secara otomatis via notifikasi. Transparansi total dari awal hingga akhir.</p>
                 </div>
-                <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-md transition border border-gray-100">
-                    <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center text-pink-600 mb-6">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+
+                <div class="bg-white p-8 rounded-3xl shadow-soft hover:shadow-lg transition duration-300 border border-slate-100">
+                    <div class="w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center text-green-600 mb-6">
+                        <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
                     </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">Biaya Rendah</h3>
-                    <p class="text-gray-500 leading-relaxed">Biaya administrasi yang sangat kompetitif dan transparan tanpa biaya tersembunyi.</p>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">Verifikasi Pengguna</h3>
+                    <p class="text-slate-500 leading-relaxed">Kami meminimalisir akun palsu dengan sistem verifikasi identitas, menciptakan ekosistem yang lebih sehat.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <footer class="bg-gray-900 text-white py-12 border-t border-gray-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
-            <div class="flex items-center gap-2">
-                <img class="h-8 w-auto brightness-0 invert" src="{{ asset('logo.png') }}" alt="Logo" onerror="this.style.display='none'">
-                <span class="text-lg font-bold">MyRekber</span>
+    <section id="cara-kerja" class="py-24 bg-white relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center mb-16">
+                <span class="text-blue-600 font-bold tracking-wide uppercase text-sm">Alur Sederhana</span>
+                <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mt-2">Cara Kerja MyRekber</h2>
             </div>
-            <p class="text-gray-400 text-sm">
-                &copy; {{ date('Y') }} MyRekber. All rights reserved.
-            </p>
+
+            <div class="relative grid grid-cols-1 md:grid-cols-3 gap-12">
+                <div class="hidden md:block absolute top-12 left-0 w-full h-0.5 bg-slate-100 -z-10"></div>
+
+                <div class="relative bg-white pt-4 text-center">
+                    <div class="w-24 h-24 mx-auto bg-white border-4 border-blue-50 rounded-full flex items-center justify-center text-3xl font-bold text-blue-600 mb-6 shadow-sm">1</div>
+                    <h3 class="text-lg font-bold text-slate-900">Buat Transaksi</h3>
+                    <p class="text-slate-500 mt-2 text-sm px-6">Sepakati harga dengan lawan transaksi, lalu buat "Room" baru di dashboard.</p>
+                </div>
+
+                <div class="relative bg-white pt-4 text-center">
+                    <div class="w-24 h-24 mx-auto bg-white border-4 border-blue-50 rounded-full flex items-center justify-center text-3xl font-bold text-blue-600 mb-6 shadow-sm">2</div>
+                    <h3 class="text-lg font-bold text-slate-900">Deposit & Kirim</h3>
+                    <p class="text-slate-500 mt-2 text-sm px-6">Pembeli transfer ke Rekber. Penjual mengirim barang setelah ada konfirmasi aman.</p>
+                </div>
+
+                <div class="relative bg-white pt-4 text-center">
+                    <div class="w-24 h-24 mx-auto bg-white border-4 border-blue-50 rounded-full flex items-center justify-center text-3xl font-bold text-blue-600 mb-6 shadow-sm">3</div>
+                    <h3 class="text-lg font-bold text-slate-900">Selesai</h3>
+                    <p class="text-slate-500 mt-2 text-sm px-6">Barang diterima. Pembeli klik "Selesai". Dana otomatis cair ke penjual.</p>
+                </div>
+            </div>
         </div>
-    </footer>
+    </section>
+
+    <section class="bg-slate-900 text-white py-16">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <h2 class="text-3xl font-bold mb-6">Siap Bertransaksi Aman?</h2>
+             @if (Route::has('register'))
+            <a href="{{ route('register') }}" class="inline-block bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-10 rounded-full transition shadow-lg shadow-blue-500/50 mb-12">
+                Buat Akun Gratis
+            </a>
+            @endif
+
+            <div class="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center opacity-60 text-sm">
+                <div class="flex items-center gap-2 mb-4 md:mb-0">
+                    <span class="font-bold text-lg">MyRekber</span>
+                </div>
+                <p>&copy; {{ date('Y') }} MyRekber. All rights reserved.</p>
+            </div>
+        </div>
+    </section>
+
 </body>
 </html>
