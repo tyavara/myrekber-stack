@@ -2,29 +2,31 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
 
-// --- AUTH ---
+// --- AUTH COMPONENTS ---
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
-use App\Livewire\Auth\TwoFactorChallenge;
+use App\Livewire\Auth\TwoFactorChallenge; // Input Kode OTP
 use App\Livewire\Auth\ForgotPassword;
-use App\Livewire\Auth\ResetPassword; // <--- JANGAN LUPA IMPORT INI
+use App\Livewire\Auth\ResetPassword;
 
-// --- USER ---
+// --- USER COMPONENTS ---
 use App\Livewire\User\Dashboard as UserDashboard;
 use App\Livewire\User\TransactionHistory;
 use App\Livewire\User\Wallet;
 use App\Livewire\User\SecuritySettings;
-use App\Livewire\User\Profile; // <--- TAMBAHAN IMPORT
+use App\Livewire\User\Profile;
 
-// --- ADMIN ---
+// --- ADMIN COMPONENTS ---
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Users;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Withdrawals as AdminWithdrawals;
 use App\Livewire\Admin\SupportCenter;
 
-// --- SHARED ---
+// --- SHARED COMPONENTS ---
 use App\Livewire\Transaction\Create;
 use App\Livewire\Transaction\Show;
 
@@ -34,62 +36,106 @@ use App\Livewire\Transaction\Show;
 |--------------------------------------------------------------------------
 */
 
-// 1. GUEST (Belum Login)
+// ====================================================
+// 1. PUBLIC ROUTES (Bisa diakses siapa saja)
+// ====================================================
+Route::get('/', function () {
+    return view('welcome');
+})->name('home');
+
+Route::view('/cara-kerja', 'how-it-works')->name('cara-kerja');
+
+
+// ====================================================
+// 2. GUEST ROUTES (Hanya untuk yang BELUM login)
+// ====================================================
 Route::middleware('guest')->group(function () {
     Route::get('/login', Login::class)->name('login');
     Route::get('/register', Register::class)->name('register');
-    Route::get('/login/challenge', TwoFactorChallenge::class)->name('login.challenge');
-    // TAMBAHKAN ROUTE INI
     Route::get('/forgot-password', ForgotPassword::class)->name('password.request'); 
-    // TAMBAHKAN ROUTE INI (Wajib bernama password.reset)
     Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
 });
 
-// 2. AUTHENTICATED (Sudah Login)
+
+// ====================================================
+// 3. AUTHENTICATED ROUTES (Hanya untuk yang SUDAH login)
+// ====================================================
 Route::middleware('auth')->group(function () {
 
-    // Redirect Root berdasarkan Role
-    Route::get('/', function () {
+    // --------------------------------------------------------
+    // A. 2FA CHALLENGE (PENTING: Harus di sini)
+    // --------------------------------------------------------
+    // Route ini harus bisa diakses user yang sudah login tapi belum input OTP.
+    // Jangan masukkan ini ke dalam middleware '2fa.required'!
+    Route::get('/login/challenge', TwoFactorChallenge::class)->name('login.challenge');
+
+
+    // --------------------------------------------------------
+    // B. EMAIL VERIFICATION
+    // --------------------------------------------------------
+    Route::get('/email/verify', function () {
+        return view('auth.verify-email');
+    })->name('verification.notice');
+
+    Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+        $request->fulfill();
+        return redirect()->route('dashboard');
+    })->middleware('signed')->name('verification.verify');
+
+    Route::post('/email/verification-notification', function (Request $request) {
+        $request->user()->sendEmailVerificationNotification();
+        return back()->with('message', 'Link verifikasi baru telah dikirim!');
+    })->middleware('throttle:6,1')->name('verification.send');
+
+
+    // --------------------------------------------------------
+    // C. LOGIC PENGARAH (REDIRECTOR) & LOGOUT
+    // --------------------------------------------------------
+    Route::get('/dashboard', function () {
         if (Auth::user()->role === 'admin') {
             return redirect()->route('admin.dashboard');
         }
         return redirect()->route('user.dashboard');
-    });
+    })->name('dashboard');
 
     Route::post('/logout', function () {
+        // Hapus session 2FA saat logout
+        session()->forget('2fa_verified');
+        
         Auth::logout();
         session()->invalidate();
         session()->regenerateToken();
-        return redirect()->route('login');
+        return redirect()->route('home');
     })->name('logout');
 
-    // --------------------------------------------------------
-    // GROUP ROUTE USER
-    // --------------------------------------------------------
-    
-    // A. Route yang BISA diakses TANPA 2FA
-    Route::get('/user/security', SecuritySettings::class)->name('user.security');
-    
-    // TAMBAHAN: Route Edit Profil
-    Route::get('/user/profile', Profile::class)->name('profile.show');
 
-    // B. Route yang WAJIB 2FA
-    Route::middleware(['2fa.required'])->group(function () {
+    // --------------------------------------------------------
+    // D. USER ROUTES (DILINDUNGI VERIFIED & 2FA)
+    // --------------------------------------------------------
+    // Middleware 'verified': Wajib verifikasi email
+    // Middleware '2fa.required': Wajib input OTP (jika 2FA aktif)
+    
+    Route::middleware(['verified', '2fa.required'])->group(function () {
         
+        // Dashboard & Menu Utama
         Route::get('/user/dashboard', UserDashboard::class)->name('user.dashboard');
         Route::get('/user/transactions', TransactionHistory::class)->name('user.transactions');
         Route::get('/user/wallet', Wallet::class)->name('user.wallet');
         
-        // Fitur Transaksi
+        // Pengaturan Akun
+        Route::get('/user/security', SecuritySettings::class)->name('user.security');
+        Route::get('/user/profile', Profile::class)->name('profile.show');
+        
+        // Fitur Transaksi Rekber
         Route::get('/transaction/create', Create::class)->name('transaction.create');
         Route::get('/transaction/{code}', Show::class)->name('transaction.show');
     });
 
 
     // --------------------------------------------------------
-    // GROUP ROUTE ADMIN
+    // E. ADMIN ROUTES
     // --------------------------------------------------------
-    Route::middleware('admin')->prefix('admin')->group(function () {
+    Route::middleware(['admin', '2fa.required'])->prefix('admin')->group(function () {
         Route::get('/dashboard', AdminDashboard::class)->name('admin.dashboard');
         Route::get('/withdrawals', AdminWithdrawals::class)->name('admin.withdrawals');
         Route::get('/users', Users::class)->name('users');

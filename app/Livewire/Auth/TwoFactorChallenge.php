@@ -1,44 +1,52 @@
 <?php
-namespace App\Livewire\Auth;
-use Livewire\Component;
-use Livewire\Attributes\Layout;
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use PragmaRX\Google2FA\Google2FA;
 
-#[Layout('components.layouts.guest')]
+namespace App\Livewire\Auth;
+
+use Livewire\Component;
+use Illuminate\Support\Facades\Auth;
+use PragmaRX\Google2FAQRCode\Google2FA;
+
 class TwoFactorChallenge extends Component
 {
     public $code;
 
-    public function verify()
-{
-    $this->validate(['code' => 'required|digits:6']);
+    public function mount()
+    {
+        // Jika user belum login, tendang ke login
+        if (!Auth::check()) {
+            return redirect()->route('login');
+        }
 
-    $userId = session('2fa:user_id');
-    if (!$userId) return redirect()->route('login');
-
-    $user = User::find($userId);
-    
-    // GANTI BAGIAN INI:
-    $google2fa = app('pragmarx.google2fa'); // Panggil via app() helper
-    $valid = $google2fa->verifyKey($user->google2fa_secret, $this->code);
-
-    if ($valid) {
-        Auth::login($user);
-        session()->forget('2fa:user_id');
-        session()->regenerate();
-
-        return redirect()->intended(
-            $user->role === 'admin' ? route('admin.dashboard') : route('user.dashboard')
-        );
+        // Jika user tidak punya 2FA aktif, langsung ke dashboard
+        if (!Auth::user()->hasTwoFactorEnabled()) {
+            return redirect()->route('dashboard');
+        }
     }
 
-    $this->addError('code', 'Kode OTP salah atau kadaluarsa.');
-}
+    public function verify()
+    {
+        $this->validate([
+            'code' => 'required|digits:6',
+        ]);
+
+        $google2fa = new Google2FA();
+        $user = Auth::user();
+
+        // Verifikasi Kode
+        $valid = $google2fa->verifyKey($user->google2fa_secret, $this->code);
+
+        if ($valid) {
+            // KUNCI UTAMA: Set session bahwa user ini sudah lolos 2FA
+            session(['2fa_verified' => true]);
+
+            return redirect()->route('dashboard');
+        }
+
+        $this->addError('code', 'Kode autentikasi salah.');
+    }
 
     public function render()
     {
-        return view('livewire.auth.two-factor-challenge');
+        return view('livewire.auth.two-factor-challenge')->layout('components.layouts.guest');
     }
 }

@@ -5,32 +5,139 @@ namespace App\Livewire\User;
 use Livewire\Component;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+// PERBAIKAN: Gunakan namespace Google2FAQRCode, bukan Google2FA biasa
+use PragmaRX\Google2FAQRCode\Google2FA; 
 
 class SecuritySettings extends Component
 {
-    // --- PASSWORD VARS ---
+    // Password
     public $current_password;
     public $new_password;
     public $new_password_confirmation;
 
-    // --- PIN VARS ---
+    // PIN
+    public $current_pin;
     public $pin;
     public $pin_confirmation;
-    
-    // --- 2FA VARS ---
-    public $qrCodeUrl;
-    public $secretKey;
-    public $otp_code;
-    public $showQr = false;
-    public $errorMessage;
+    public $password_for_pin_reset;
+    public $isForgotPin = false;
 
-    public function mount()
+    // 2FA
+    public $qrCodeSvg;
+    public $secretKey;
+    public $one_time_password;
+    public $showingQrCode = false;
+
+    // app/Livewire/User/SecuritySettings.php
+
+public function render()
+{
+    // Kita ambil ulang data user langsung dari database agar status PIN 100% akurat
+    $user = \App\Models\User::find(Auth::id());
+
+    return view('livewire.user.security-settings', [
+        'user' => $user
+    ]);
+}
+
+    // --- LOGIC PIN ---
+    public function toggleForgotPin()
     {
-        $user = Auth::user();
-        $this->secretKey = $user->google2fa_secret ?? null;
+        $this->isForgotPin = !$this->isForgotPin;
+        $this->reset(['current_pin', 'password_for_pin_reset', 'pin', 'pin_confirmation']);
     }
 
-    // --- FITUR GANTI PASSWORD ---
+    public function updatePin()
+    {
+        $user = Auth::user();
+        $hasPin = !is_null($user->security_pin);
+
+        $rules = ['pin' => 'required|digits:6|confirmed'];
+
+        if ($this->isForgotPin) {
+            $rules['password_for_pin_reset'] = 'required|current_password';
+        } elseif ($hasPin) {
+            $rules['current_pin'] = [
+                'required',
+                function ($attribute, $value, $fail) use ($user) {
+                    if (!Hash::check($value, $user->security_pin)) {
+                        $fail('PIN saat ini salah.');
+                    }
+                },
+            ];
+        }
+
+        $this->validate($rules);
+
+        $user->update(['security_pin' => Hash::make($this->pin)]);
+        
+        Auth::user()->refresh(); 
+
+        $this->reset(['current_pin', 'pin', 'pin_confirmation', 'password_for_pin_reset', 'isForgotPin']);
+        session()->flash('message', 'Security PIN berhasil diperbarui!');
+    }
+
+    // --- LOGIC 2FA ---
+    public function showEnableTwoFactor()
+    {
+        $google2fa = new Google2FA(); // Sekarang class ini sudah punya method getQRCodeInline
+        $this->secretKey = $google2fa->generateSecretKey();
+        
+        try {
+            // Method ini sekarang akan berjalan lancar
+            $this->qrCodeSvg = $google2fa->getQRCodeInline(
+                config('app.name'),
+                Auth::user()->email,
+                $this->secretKey
+            );
+            $this->showingQrCode = true;
+        } catch (\Exception $e) {
+            session()->flash('error', 'Gagal membuat QR Code. Pastikan library terinstall: ' . $e->getMessage());
+        }
+    }
+
+    public function confirmTwoFactor()
+{
+    $this->validate(['one_time_password' => 'required|digits:6']);
+
+    $google2fa = new Google2FA();
+    
+    if ($google2fa->verifyKey($this->secretKey, $this->one_time_password)) {
+        Auth::user()->update([
+            'google2fa_secret' => $this->secretKey,
+            'google2fa_enabled_at' => now(),
+        ]);
+
+        Auth::user()->refresh();
+
+        // --- TAMBAHKAN BARIS INI ---
+        // Menandai session bahwa user sudah lolos 2FA
+        session(['2fa_verified' => true]); 
+        // ---------------------------
+
+        $this->showingQrCode = false;
+        $this->reset(['one_time_password', 'secretKey', 'qrCodeSvg']);
+        session()->flash('message', '2FA berhasil diaktifkan!');
+        
+        return redirect()->route('user.security');
+    } else {
+        $this->addError('one_time_password', 'Kode OTP salah.');
+    }
+}
+
+    public function disableTwoFactor()
+    {
+        Auth::user()->update([
+            'google2fa_secret' => null,
+            'google2fa_enabled_at' => null,
+        ]);
+        
+        Auth::user()->refresh();
+
+        session()->flash('message', '2FA dinonaktifkan.');
+    }
+
+    // --- LOGIC PASSWORD ---
     public function updatePassword()
     {
         $this->validate([
@@ -38,91 +145,9 @@ class SecuritySettings extends Component
             'new_password' => 'required|min:8|confirmed',
         ]);
 
-        Auth::user()->update([
-            'password' => Hash::make($this->new_password),
-        ]);
-
+        Auth::user()->update(['password' => Hash::make($this->new_password)]);
+        
         $this->reset(['current_password', 'new_password', 'new_password_confirmation']);
-        session()->flash('success_password', 'Password berhasil diubah.');
-    }
-
-    // --- GENERATOR MANUAL ---
-    private function generateBase32Secret($length = 16)
-    {
-        $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-        $secret = '';
-        for ($i = 0; $i < $length; $i++) {
-            $secret .= $chars[rand(0, 31)];
-        }
-        return $secret;
-    }
-
-    // --- LOGIC PIN ---
-    public function updatePin()
-    {
-        $this->validate(['pin' => 'required|digits:6|confirmed']);
-        Auth::user()->update(['security_pin' => Hash::make($this->pin)]);
-        session()->flash('success_pin', 'Security PIN berhasil disimpan.');
-        $this->reset(['pin', 'pin_confirmation']);
-    }
-
-    // --- LOGIC GOOGLE 2FA ---
-    public function showQrCode()
-    {
-        $this->errorMessage = null;
-        try {
-            $user = Auth::user();
-            if (!$this->secretKey) {
-                $this->secretKey = $this->generateBase32Secret(16);
-            }
-            $appName = 'MyRekber';
-            $email = $user->email;
-            $label = rawurlencode($appName . ':' . $email);
-            $issuer = rawurlencode($appName);
-            $otpAuthUrl = "otpauth://totp/{$label}?secret={$this->secretKey}&issuer={$issuer}";
-            $apiUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' . urlencode($otpAuthUrl);
-            $this->qrCodeUrl = '<img src="' . $apiUrl . '" alt="Scan QR Code" class="w-full h-full object-contain">';
-            $this->showQr = true;
-        } catch (\Exception $e) {
-            $this->errorMessage = "Gagal memuat QR: " . $e->getMessage();
-        }
-    }
-
-    public function enable2FA()
-    {
-        $this->validate(['otp_code' => 'required|digits:6']);
-        if (!class_exists(\PragmaRX\Google2FA\Google2FA::class)) {
-            $this->addError('otp_code', 'Library Google2FA tidak ditemukan.');
-            return;
-        }
-        try {
-            $google2fa = new \PragmaRX\Google2FA\Google2FA();
-            $valid = $google2fa->verifyKey($this->secretKey, $this->otp_code, 1);
-            if ($valid) {
-                Auth::user()->update([
-                    'google2fa_secret' => $this->secretKey,
-                    'google2fa_enabled' => true
-                ]);
-                $this->showQr = false;
-                session()->flash('success_2fa', '2FA Berhasil Diaktifkan!');
-            } else {
-                $this->addError('otp_code', 'Kode salah.');
-            }
-        } catch (\Exception $e) {
-            $this->addError('otp_code', 'Error Verifikasi: ' . $e->getMessage());
-        }
-    }
-
-    public function disable2FA()
-    {
-        Auth::user()->update(['google2fa_enabled' => false]);
-        $this->showQr = false;
-        $this->secretKey = null;
-        session()->flash('success_2fa', '2FA Dinonaktifkan.');
-    }
-
-    public function render()
-    {
-        return view('livewire.user.security-settings');
+        session()->flash('message', 'Password berhasil diperbarui.');
     }
 }

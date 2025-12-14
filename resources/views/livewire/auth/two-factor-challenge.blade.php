@@ -1,25 +1,48 @@
-<div class="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border border-slate-100 text-center">
-
-        <div class="w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-4 text-indigo-600">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+<div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg border border-gray-100">
+        <div class="text-center">
+            <div class="mx-auto h-16 w-16 bg-indigo-100 rounded-full flex items-center justify-center">
+                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            </div>
+            <h2 class="mt-6 text-3xl font-extrabold text-gray-900">Verifikasi 2 Langkah</h2>
+            <p class="mt-2 text-sm text-gray-600">
+                Masukkan 6 digit kode dari aplikasi Google Authenticator Anda.
+            </p>
         </div>
 
-        <h2 class="text-2xl font-bold text-slate-800">Verifikasi 2-Langkah</h2>
-        <p class="text-sm text-slate-500 mt-2 mb-6">Masukkan 6 digit kode dari aplikasi Google Authenticator Anda.</p>
+        <form class="mt-8 space-y-6" wire:submit="verify">
+            <div class="rounded-md shadow-sm -space-y-px">
+                <div>
+                    <label for="code" class="sr-only">Kode Autentikasi</label>
+                    <input wire:model="code" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required class="appearance-none rounded-lg relative block w-full px-3 py-4 border border-gray-300 placeholder-gray-500 text-gray-900 text-center text-2xl tracking-[0.5em] font-mono focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm" placeholder="000000">
+                </div>
+            </div>
 
-        <form wire:submit="verify">
-            <input wire:model="code" type="text" inputmode="numeric" maxlength="6" autofocus
-                class="w-full text-center text-3xl tracking-[0.5em] font-bold py-3 rounded-xl border-slate-300 focus:ring-indigo-500 focus:border-indigo-500 text-slate-800 placeholder:text-slate-200" 
-                placeholder="000000">
+            @error('code')
+                <div class="text-red-500 text-sm text-center font-bold bg-red-50 p-2 rounded">
+                    {{ $message }}
+                </div>
+            @enderror
 
-            @error('code') <p class="text-red-500 text-xs mt-2">{{ $message }}</p> @enderror
+            <div>
+                <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all shadow-lg shadow-indigo-500/30">
+                    <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                        <svg class="h-5 w-5 text-indigo-500 group-hover:text-indigo-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    Verifikasi
+                </button>
+            </div>
 
-            <button type="submit" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-indigo-200">
-                Verifikasi Masuk
-            </button>
+            <div class="text-center mt-4">
+                 <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="text-sm text-gray-400 hover:text-gray-600 underline">
+                        Batal & Logout
+                    </button>
+                </form>
+            </div>
         </form>
-
-        <a href="{{ route('login') }}" class="block mt-6 text-xs text-slate-400 hover:text-slate-600">Kembali ke Login</a>
     </div>
 </div>

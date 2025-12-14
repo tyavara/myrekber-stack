@@ -2,15 +2,12 @@
 
 namespace App\Livewire\Auth;
 
-use Livewire\Component;
 use App\Models\User;
+use Livewire\Component;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
+use Illuminate\Auth\Events\Registered;
 
-#[Layout('components.layouts.guest')]
-#[Title('Daftar Akun Baru')]
 class Register extends Component
 {
     public $name;
@@ -19,37 +16,34 @@ class Register extends Component
     public $password_confirmation;
 
     protected $rules = [
-        'name' => 'required|min:3',
-        'email' => 'required|email|unique:users,email',
-        'password' => 'required|min:8|confirmed',
+        'name' => 'required|string|max:255',
+        'email' => 'required|string|email|max:255|unique:users',
+        'password' => 'required|string|min:8|confirmed',
     ];
 
     public function register()
     {
         $this->validate();
 
-        // Buat User Baru
         $user = User::create([
             'name' => $this->name,
             'email' => $this->email,
             'password' => Hash::make($this->password),
             'role' => 'user',
             'balance' => 0,
-            'google2fa_enabled' => false, // Default belum aktif
         ]);
 
-        // Login Otomatis
+        event(new Registered($user));
+
         Auth::login($user);
 
-        // Flash Message untuk memberitahu user
-        session()->flash('errorMessage', 'Pendaftaran berhasil! Demi keamanan, silakan aktifkan 2FA (Google Authenticator) sebelum melanjutkan.');
-
-        // REDIRECT KE SECURITY (Bukan Dashboard)
-        return redirect()->route('user.security');
+        return redirect()->route('user.dashboard');
     }
 
     public function render()
     {
-        return view('livewire.auth.register');
+        // PERBAIKAN DI SINI:
+        // Gunakan layout 'guest' agar tidak memuat sidebar dashboard
+        return view('livewire.auth.register')->layout('components.layouts.guest');
     }
 }

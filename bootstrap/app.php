@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             '2fa.required' => EnforceTwoFactor::class,
             'admin' => AdminMiddleware::class, // <--- Tambahkan Baris Ini
+            '2fa.required' => \App\Http\Middleware\CheckTwoFactor::class, // Daftarkan alias
         ]);
 
     })
